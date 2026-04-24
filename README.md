@@ -4,10 +4,10 @@
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/)
 [![gem5](https://img.shields.io/badge/gem5-21.0+-green.svg)](https://www.gem5.org/)
 
-> **Best Paper Award — AISC 2026**  
+<!-- > **Best Paper Award — AISC 2026**  
 > Muhammad Awais, Maria Mushtaq, Lirida Naviner, Jawad Haj Yahya, Florent Bruguier, Nicolas Sklavos  
 > COMELEC, Télécom Paris, Institut Polytechnique de Paris
-
+ -->
 ---
 
 ## Overview
@@ -187,7 +187,7 @@ python analysis/plot_anomaly.py
 
 ---
 
-## Citation
+<!-- ## Citation
 
 ```bibtex
 @article{awais2026gem5ml,
@@ -198,7 +198,7 @@ python analysis/plot_anomaly.py
   year      = {2026},
   note      = {Best Paper Award, AISC 2026}
 }
-```
+``` -->
 
 ---
 
