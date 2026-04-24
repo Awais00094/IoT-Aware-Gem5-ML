@@ -1,0 +1,4 @@
+Method,Exploration_Time_hrs,Configurations_Evaluated,Pareto_Points_Found,Pareto_Coverage_pct,Energy_Pred_Error_pct,Perf_Pred_Error_pct
+Exhaustive Search,480,10240,45,100.0,,
+Random Sampling,120,512,28,62.0,12.3,15.7
+ML-Enhanced (Ours),24,384,42,93.0,3.2,2.8

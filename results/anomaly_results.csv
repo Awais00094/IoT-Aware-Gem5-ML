@@ -1,0 +1,7 @@
+Fault_Type,Precision,Recall,F1_Score,AUC_ROC,Detection_Latency_cycles
+Interrupt Storm,0.94,0.91,0.92,0.96,150
+Cache Thrashing,0.89,0.93,0.91,0.94,200
+Memory Leak,0.92,0.88,0.9,0.93,500
+Voltage Droop,0.87,0.85,0.86,0.91,100
+Timing Violation,0.91,0.89,0.9,0.94,80
+Security Breach,0.85,0.82,0.83,0.89,300

@@ -1,0 +1,6 @@
+Workload_Pattern,Pred_Error_pct,Detection_F1,Opt_Quality
+Periodic Sensing,2.8,0.92,0.94
+Event-Driven,3.1,0.89,0.91
+Bursty,4.2,0.85,0.87
+Mixed,3.5,0.88,0.9
+Real-world Trace,3.8,0.86,0.89
