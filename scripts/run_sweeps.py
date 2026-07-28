@@ -9,12 +9,23 @@ launches gem5 as a subprocess, and organizes stats output per configuration.
 Usage:
     python scripts/run_sweeps.py \
         --gem5-bin /path/to/gem5.opt \
+        --repo-root /path/to/configs/IOT_Springer \
+        --cpu-type MinorCPU \
         --cores M0 M3 M4 M7 \
         --freqs 10 50 100 200 \
         --caches 4 16 64 \
         --workloads fir_filter_m4 pid_control_m3 fft_analysis_m4 \
         --output results/sweep_output/ \
         --jobs 4
+
+Note: --repo-root must point at the directory containing configs/iot_se.py
+and workloads/bin/ (e.g. configs/IOT_Springer/), since gem5 is invoked with
+this as its working directory and iot_se.py's --cmd path is resolved
+relative to it. Workload binaries must be pre-built with the ISA-suffixed
+naming convention in WORKLOAD_CORE_MAP below (e.g. fir_filter_m0 compiled
+for cortex-m0, fir_filter_m4 compiled for cortex-m4) - ARM Thumb ISAs are
+only upward-compatible, so an _m0 binary runs on any core but an _m4
+binary requires M4/M7.
 """
 
 import argparse
@@ -70,9 +81,15 @@ def run_single(config: dict) -> dict:
     workload = config["workload"]
     gem5_bin = config["gem5_bin"]
     outdir   = config["outdir"]
+    cpu_type = config["cpu_type"]
+    repo_root = config["repo_root"]
 
     run_id = f"{core}_f{freq}MHz_c{cache}kB_{workload}"
-    run_dir = os.path.join(outdir, run_id)
+    # run_dir is passed to gem5 via --outdir, which gem5 resolves relative to
+    # its own cwd (repo_root) unless given as an absolute path. Resolve to an
+    # absolute path here so results always land in the intended location
+    # regardless of what cwd the sweep script itself was launched from.
+    run_dir = os.path.abspath(os.path.join(outdir, run_id))
     os.makedirs(run_dir, exist_ok=True)
 
     cmd = [
@@ -80,7 +97,7 @@ def run_single(config: dict) -> dict:
         f"--outdir={run_dir}",
         "configs/iot_se.py",
         f"--cpu={core}",
-        f"--cpu-type=TimingSimpleCPU",
+        f"--cpu-type={cpu_type}",
         f"--freq={freq}MHz",
         f"--voltage={CORE_VOLTAGE[core]}",
         f"--cache={cache}kB",
@@ -95,6 +112,9 @@ def run_single(config: dict) -> dict:
         capture_output=True,
         text=True,
         timeout=3600,   # 1-hour hard limit per job
+        cwd=repo_root,  # resolves "configs/iot_se.py" and "workloads/bin/..."
+                        # relative to the repo root, not whatever directory
+                        # the sweep script happened to be launched from
     )
     elapsed = time.perf_counter() - start
 
@@ -143,6 +163,8 @@ def build_configs(args) -> list:
             "workload":  workload,
             "gem5_bin":  args.gem5_bin,
             "outdir":    args.output,
+            "cpu_type":  args.cpu_type,
+            "repo_root": args.repo_root,
         })
 
     return configs
@@ -155,6 +177,18 @@ def build_configs(args) -> list:
 def parse_args():
     p = argparse.ArgumentParser(description="gem5 IoT parameter sweep")
     p.add_argument("--gem5-bin", default="gem5.opt")
+    p.add_argument("--repo-root", default=".",
+                   help="Directory containing configs/iot_se.py and "
+                        "workloads/bin/ - gem5 is launched with this as "
+                        "its cwd so the config script's relative paths "
+                        "resolve correctly regardless of where this "
+                        "sweep script itself is invoked from")
+    p.add_argument("--cpu-type", default="MinorCPU",
+                   choices=["TimingSimpleCPU", "MinorCPU"],
+                   help="gem5 CPU timing model. MinorCPU (in-order "
+                        "pipelined) is the default, matching its use as "
+                        "the DSE default in the paper's CPU-model "
+                        "comparison results.")
     p.add_argument("--cores",     nargs="+", default=["M0", "M3", "M4", "M7"])
     p.add_argument("--freqs",     nargs="+", type=int,
                    default=[10, 50, 100, 200])
@@ -171,6 +205,17 @@ def parse_args():
 
 def main():
     args = parse_args()
+
+    # Resolve these to absolute paths now, while cwd is still the directory
+    # the script was launched from. run_single() later launches gem5 with
+    # cwd=repo_root, so any relative gem5-bin/output path given on the
+    # command line would otherwise be silently reinterpreted relative to
+    # repo_root instead of the launch directory, causing
+    # "No such file or directory" even when the path was correct as typed.
+    args.gem5_bin = os.path.abspath(args.gem5_bin)
+    args.output = os.path.abspath(args.output)
+    args.repo_root = os.path.abspath(args.repo_root)
+
     os.makedirs(args.output, exist_ok=True)
 
     configs = build_configs(args)
@@ -178,6 +223,7 @@ def main():
     print(f"[sweep] {total} configurations planned across "
           f"{len(args.cores)} cores × {len(args.freqs)} freqs × "
           f"{len(args.caches)} caches × {len(args.workloads)} workloads")
+    print(f"[sweep] cpu-type={args.cpu_type}  repo-root={os.path.abspath(args.repo_root)}")
 
     if args.dry_run:
         for c in configs:

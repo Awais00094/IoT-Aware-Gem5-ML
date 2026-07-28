@@ -1,0 +1,139 @@
+for wl in fir_filter pid_control fft_analysis aes_encrypt ble_advertising sensor_fusion; do
+  echo "=== $wl ==="
+  build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py \
+    --cmd configs/IOT_Springer/workloads/bin/$wl \
+    --cpu-type MinorCPU \
+    --outdir m5out/$wl
+  echo
+done
+=== fir_filter ===
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 23.1.0.0
+gem5 compiled Sep 11 2025 15:29:44
+gem5 started Jul 23 2026 11:54:18
+gem5 executing on DESKTOP-8BNFUKN, pid 51709
+command line: build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py --cmd configs/IOT_Springer/workloads/bin/fir_filter --cpu-type MinorCPU --outdir m5out/fir_filter
+
+Global frequency set at 1000000000000 ticks per second
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/mem/dram_interface.cc:690: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (256 Mbytes)
+src/arch/arm/linux/se_workload.cc:73: warn: Unknown operating system; assuming Linux.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+system.remote_gdb: Listening for connections on port 7000
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: configs/IOT_Springer/workloads/bin/fir_filter
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 14145450000
+
+=== pid_control ===
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 23.1.0.0
+gem5 compiled Sep 11 2025 15:29:44
+gem5 started Jul 23 2026 11:54:22
+gem5 executing on DESKTOP-8BNFUKN, pid 51748
+command line: build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py --cmd configs/IOT_Springer/workloads/bin/pid_control --cpu-type MinorCPU --outdir m5out/pid_control
+
+Global frequency set at 1000000000000 ticks per second
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/mem/dram_interface.cc:690: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (256 Mbytes)
+src/arch/arm/linux/se_workload.cc:73: warn: Unknown operating system; assuming Linux.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+system.remote_gdb: Listening for connections on port 7000
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: configs/IOT_Springer/workloads/bin/pid_control
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 15668130000
+
+=== fft_analysis ===
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 23.1.0.0
+gem5 compiled Sep 11 2025 15:29:44
+gem5 started Jul 23 2026 11:54:26
+gem5 executing on DESKTOP-8BNFUKN, pid 51789
+command line: build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py --cmd configs/IOT_Springer/workloads/bin/fft_analysis --cpu-type MinorCPU --outdir m5out/fft_analysis
+
+Global frequency set at 1000000000000 ticks per second
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/mem/dram_interface.cc:690: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (256 Mbytes)
+src/arch/arm/linux/se_workload.cc:73: warn: Unknown operating system; assuming Linux.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+system.remote_gdb: Listening for connections on port 7000
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: configs/IOT_Springer/workloads/bin/fft_analysis
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 22518230000
+
+=== aes_encrypt ===
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 23.1.0.0
+gem5 compiled Sep 11 2025 15:29:44
+gem5 started Jul 23 2026 11:54:31
+gem5 executing on DESKTOP-8BNFUKN, pid 51834
+command line: build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py --cmd configs/IOT_Springer/workloads/bin/aes_encrypt --cpu-type MinorCPU --outdir m5out/aes_encrypt
+
+Global frequency set at 1000000000000 ticks per second
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/mem/dram_interface.cc:690: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (256 Mbytes)
+src/arch/arm/linux/se_workload.cc:73: warn: Unknown operating system; assuming Linux.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+system.remote_gdb: Listening for connections on port 7000
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: configs/IOT_Springer/workloads/bin/aes_encrypt
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 16993520000
+
+=== ble_advertising ===
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 23.1.0.0
+gem5 compiled Sep 11 2025 15:29:44
+gem5 started Jul 23 2026 11:54:34
+gem5 executing on DESKTOP-8BNFUKN, pid 51865
+command line: build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py --cmd configs/IOT_Springer/workloads/bin/ble_advertising --cpu-type MinorCPU --outdir m5out/ble_advertising
+
+Global frequency set at 1000000000000 ticks per second
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/mem/dram_interface.cc:690: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (256 Mbytes)
+src/arch/arm/linux/se_workload.cc:73: warn: Unknown operating system; assuming Linux.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+system.remote_gdb: Listening for connections on port 7000
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: configs/IOT_Springer/workloads/bin/ble_advertising
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 18728240000
+
+=== sensor_fusion ===
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 23.1.0.0
+gem5 compiled Sep 11 2025 15:29:44
+gem5 started Jul 23 2026 11:54:39
+gem5 executing on DESKTOP-8BNFUKN, pid 51897
+command line: build/ARM/gem5.opt configs/IOT_Springer/configs/iot_se.py --cmd configs/IOT_Springer/workloads/bin/sensor_fusion --cpu-type MinorCPU --outdir m5out/sensor_fusion
+
+Global frequency set at 1000000000000 ticks per second
+warn: No dot file generated. Please install pydot to generate the dot file and pdf.
+src/mem/dram_interface.cc:690: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (256 Mbytes)
+src/arch/arm/linux/se_workload.cc:73: warn: Unknown operating system; assuming Linux.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+system.remote_gdb: Listening for connections on port 7000
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: configs/IOT_Springer/workloads/bin/sensor_fusion
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 21835250000

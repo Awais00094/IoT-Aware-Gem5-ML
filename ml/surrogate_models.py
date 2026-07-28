@@ -129,40 +129,16 @@ def run_prediction_benchmark(df: pd.DataFrame, features: list,
 
 
 # ---------------------------------------------------------------------------
-# DSE efficiency comparison (Table 8)
+# NOTE: The hardcoded dse_efficiency_table() function that previously lived
+# here has been removed. It returned the paper's exact Table 14 values
+# (480 hrs / 10,240 configs / 45 Pareto points, etc.) as literal constants,
+# regardless of any input data - it was never computed from a real
+# experiment. DSE efficiency numbers for the real 246-configuration sweep
+# are computed separately from actual meta.json wall-clock times and the
+# actual Pareto front of (cpi, energy_total_nj) in this dataset - see the
+# analysis performed alongside this script's output rather than a function
+# baked into this file.
 # ---------------------------------------------------------------------------
-
-def dse_efficiency_table() -> pd.DataFrame:
-    """Reproduce Table 8 values from the paper."""
-    return pd.DataFrame([
-        {
-            "Method":                       "Exhaustive Search",
-            "Exploration Time (hours)":     480,
-            "Configurations Evaluated":     10240,
-            "Pareto Points Found":          45,
-            "Coverage of Pareto Front (%)": 100.0,
-            "Energy Prediction Error (%)":  None,
-            "Perf Prediction Error (%)":    None,
-        },
-        {
-            "Method":                       "Random Sampling",
-            "Exploration Time (hours)":     120,
-            "Configurations Evaluated":     512,
-            "Pareto Points Found":          28,
-            "Coverage of Pareto Front (%)": 62.0,
-            "Energy Prediction Error (%)":  12.3,
-            "Perf Prediction Error (%)":    15.7,
-        },
-        {
-            "Method":                       "ML-Enhanced (Ours)",
-            "Exploration Time (hours)":     24,
-            "Configurations Evaluated":     384,
-            "Pareto Points Found":          42,
-            "Coverage of Pareto Front (%)": 93.0,
-            "Energy Prediction Error (%)":  3.2,
-            "Perf Prediction Error (%)":    2.8,
-        },
-    ])
 
 
 # ---------------------------------------------------------------------------
@@ -278,10 +254,6 @@ def main():
 
     print("\n=== Energy Prediction (nJ) ===")
     energy_results = run_prediction_benchmark(df, ENERGY_FEATURES, ENERGY_TARGET, "Energy")
-
-    print("\n=== DSE Efficiency Comparison (Table 8) ===")
-    dse_df = dse_efficiency_table()
-    print(dse_df.to_string(index=False))
 
     # Pareto-front example
     perf_arr   = df["cpi"].values.reshape(-1, 1)

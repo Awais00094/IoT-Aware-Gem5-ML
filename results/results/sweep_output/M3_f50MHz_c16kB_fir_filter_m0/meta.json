@@ -1,0 +1,10 @@
+{
+  "run_id": "M3_f50MHz_c16kB_fir_filter_m0",
+  "core": "M3",
+  "freq_mhz": 50,
+  "cache_kb": 16,
+  "workload": "fir_filter_m0",
+  "returncode": 0,
+  "wall_time_s": 233.69,
+  "stats_file": "/home/awais00094/Gem5/gem5/results/sweep_output/M3_f50MHz_c16kB_fir_filter_m0/stats.txt"
+}

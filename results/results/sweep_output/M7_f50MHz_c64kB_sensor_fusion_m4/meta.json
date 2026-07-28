@@ -1,0 +1,10 @@
+{
+  "run_id": "M7_f50MHz_c64kB_sensor_fusion_m4",
+  "core": "M7",
+  "freq_mhz": 50,
+  "cache_kb": 64,
+  "workload": "sensor_fusion_m4",
+  "returncode": 0,
+  "wall_time_s": 78.35,
+  "stats_file": "/home/awais00094/Gem5/gem5/results/sweep_output/M7_f50MHz_c64kB_sensor_fusion_m4/stats.txt"
+}

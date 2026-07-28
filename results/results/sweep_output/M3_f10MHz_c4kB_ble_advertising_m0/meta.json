@@ -1,0 +1,10 @@
+{
+  "run_id": "M3_f10MHz_c4kB_ble_advertising_m0",
+  "core": "M3",
+  "freq_mhz": 10,
+  "cache_kb": 4,
+  "workload": "ble_advertising_m0",
+  "returncode": 0,
+  "wall_time_s": 53.45,
+  "stats_file": "/home/awais00094/Gem5/gem5/results/sweep_output/M3_f10MHz_c4kB_ble_advertising_m0/stats.txt"
+}

@@ -1,0 +1,13 @@
+Model,MAE (%),RMSE (%),R2,Training Time (s),task
+Linear Regression,0.15,0.21,0.9998,0.0,performance
+Decision Tree,0.0,0.0,1.0,0.0,performance
+Random Forest,0.03,0.1,1.0,0.1,performance
+Gradient Boosting,0.0,0.0,1.0,0.13,performance
+Neural Network,4.43,6.15,0.827,0.09,performance
+Ensemble,0.04,0.07,1.0,0.21,performance
+Linear Regression,114.89,224.64,0.3239,0.0,energy
+Decision Tree,0.25,0.63,1.0,0.0,energy
+Random Forest,12.55,45.98,0.9717,0.11,energy
+Gradient Boosting,1.23,4.59,0.9997,0.14,energy
+Neural Network,99.99,290.92,-0.1339,0.62,energy
+Ensemble,31.02,67.0,0.9399,0.29,energy

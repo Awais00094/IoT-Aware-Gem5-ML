@@ -1,0 +1,10 @@
+{
+  "run_id": "M3_f10MHz_c64kB_pid_control_m3",
+  "core": "M3",
+  "freq_mhz": 10,
+  "cache_kb": 64,
+  "workload": "pid_control_m3",
+  "returncode": 0,
+  "wall_time_s": 37.24,
+  "stats_file": "/home/awais00094/Gem5/gem5/results/sweep_output/M3_f10MHz_c64kB_pid_control_m3/stats.txt"
+}

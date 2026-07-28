@@ -24,7 +24,6 @@ def parse_args():
     parser = argparse.ArgumentParser(
         description="gem5 SE-mode IoT microcontroller simulation")
 
-    # Processor
     parser.add_argument("--cpu", choices=["M0", "M3", "M4", "M7"],
                         default="M4", help="ARM Cortex-M core variant")
     parser.add_argument("--cpu-type", choices=["TimingSimpleCPU", "MinorCPU"],
@@ -32,9 +31,8 @@ def parse_args():
     parser.add_argument("--freq", default="100MHz",
                         help="CPU clock frequency (e.g. 10MHz, 100MHz, 200MHz)")
     parser.add_argument("--voltage", type=float, default=1.0,
-                        help="Supply voltage in V (0.8–1.2)")
+                        help="Supply voltage in V (0.8-1.2)")
 
-    # Memory hierarchy
     parser.add_argument("--cache", default="16kB",
                         help="L1 I/D cache size (4kB, 16kB, 64kB)")
     parser.add_argument("--l1d_size", default=None)
@@ -43,33 +41,29 @@ def parse_args():
     parser.add_argument("--caches", action="store_true", default=True)
     parser.add_argument("--l2cache", action="store_true", default=True)
     parser.add_argument("--sram_size", default="64kB",
-                        help="SRAM size (32kB–256kB)")
+                        help="SRAM size (32kB-256kB)")
     parser.add_argument("--flash_size", default="256kB",
-                        help="Flash size (128kB–1024kB)")
+                        help="Flash size (128kB-1024kB)")
 
-    # Peripherals
     parser.add_argument("--adc-res", type=int, default=12,
                         help="ADC resolution in bits (8, 10, 12)")
     parser.add_argument("--enable-uart", action="store_true", default=True)
     parser.add_argument("--enable-spi",  action="store_true", default=True)
     parser.add_argument("--enable-i2c",  action="store_true", default=False)
 
-    # Workload
     parser.add_argument("--cmd", required=True,
                         help="Path to cross-compiled ARM binary")
     parser.add_argument("--options", default="",
                         help="Arguments passed to the workload binary")
 
-    # Output
-    parser.add_argument("--outdir", default="m5out",
-                        help="gem5 stats output directory")
+    # parser.add_argument("--outdir", default="m5out",
+    #                     help="gem5 stats output directory")
+    
+    parser.add_argument("--maxinsts", type=int, default=50_000_000,
+                        help="Max instructions before forcing simulation exit")
 
     return parser.parse_args()
 
-
-# ---------------------------------------------------------------------------
-# Core ISA and clock mapping
-# ---------------------------------------------------------------------------
 
 CORE_ISA = {
     "M0": "armv6m",
@@ -86,10 +80,6 @@ CORE_FREQ_MAX = {    # MHz
 }
 
 
-# ---------------------------------------------------------------------------
-# System builder
-# ---------------------------------------------------------------------------
-
 def build_system(args):
     system = System()
     system.clk_domain = SrcClockDomain()
@@ -99,13 +89,16 @@ def build_system(args):
     system.mem_mode = "timing"
     system.mem_ranges = [AddrRange("256MB")]
 
-    # --- CPU ---
     if args.cpu_type == "MinorCPU":
         system.cpu = MinorCPU()
-    else:
+    elif args.cpu_type == "TimingSimpleCPU":
         system.cpu = TimingSimpleCPU()
-
-    # --- L1 caches ---
+    
+    # else:
+    #     system.cpu = TimingSimpleCPU()
+        
+        
+    system.cpu.max_insts_any_thread = args.maxinsts
     l1d = args.l1d_size or args.cache
     l1i = args.l1i_size or args.cache
     system.cpu.icache = Cache(size=l1i, assoc=4,
@@ -115,12 +108,10 @@ def build_system(args):
                               tag_latency=1, data_latency=1,
                               response_latency=1, mshrs=4, tgts_per_mshr=8)
 
-    # --- L2 cache ---
     system.l2cache = Cache(size=args.l2_size, assoc=8,
                            tag_latency=5, data_latency=5,
                            response_latency=5, mshrs=16, tgts_per_mshr=8)
 
-    # --- Bus topology ---
     system.l2bus   = L2XBar()
     system.membus  = SystemXBar()
 
@@ -132,16 +123,22 @@ def build_system(args):
     system.l2cache.mem_side         = system.membus.cpu_side_ports
     system.cpu.createInterruptController()
 
-    # --- DRAM (models SRAM + Flash) ---
     system.mem_ctrl = MemCtrl()
     system.mem_ctrl.dram = DDR3_1600_8x8()
     system.mem_ctrl.dram.range = system.mem_ranges[0]
     system.mem_ctrl.port = system.membus.mem_side_ports
 
-    # --- IoT Peripherals ---
     _attach_peripherals(system, args)
 
     # --- SE workload ---
+    # system.workload MUST be set to a SEWorkload before the Process is
+    # created and assigned, or gem5 23.1.0 fails with:
+    # "fatal condition !seWorkload occurred: Couldn't find appropriate
+    # workload object." SEWorkload.init_compatible() inspects the ELF
+    # binary and picks the right workload class (e.g. ArmSEWorkload)
+    # automatically.
+    system.workload = SEWorkload.init_compatible(args.cmd)
+
     process = Process()
     process.cmd = [args.cmd] + (args.options.split() if args.options else [])
     system.cpu.workload = process
@@ -153,56 +150,52 @@ def build_system(args):
 
 
 def _attach_peripherals(system, args):
-    """Attach memory-mapped IoT peripheral models to the system bus."""
+    """Attach memory-mapped IoT peripheral stubs to the system bus.
 
-    # ADC — 0x1001_0000
-    system.adc = BasicPioDevice(pio_addr=0x10010000, pio_size=0x10)
-    system.adc.latency = "20ns"    # 12-bit SAR typical conversion time
-    system.membus.mem_side_ports = system.adc.pio   # type: ignore
+    BasicPioDevice is abstract in gem5 23.1.0 and cannot be instantiated
+    directly. IsaFake is used instead: a concrete stub device that
+    occupies a PIO address range and responds to reads/writes with a
+    fixed latency, without modeling real peripheral register behavior.
+    """
 
-    # GPIO — 0x1001_1000
-    system.gpio = BasicPioDevice(pio_addr=0x10011000, pio_size=0x20)
-    system.gpio.latency = "1ns"
+    system.adc = IsaFake(pio_addr=0x10010000, pio_size=0x10,
+                          pio_latency="20ns")
+    system.membus.mem_side_ports = system.adc.pio  # type: ignore
+
+    system.gpio = IsaFake(pio_addr=0x10011000, pio_size=0x20,
+                           pio_latency="1ns")
     system.membus.mem_side_ports = system.gpio.pio  # type: ignore
 
     if args.enable_uart:
-        # UART — 0x1001_2000
-        system.uart0 = BasicPioDevice(pio_addr=0x10012000, pio_size=0x20)
-        system.uart0.latency = "87ns"   # 115200 baud ≈ 87 ns/bit
+        system.uart0 = IsaFake(pio_addr=0x10012000, pio_size=0x20,
+                                pio_latency="87ns")
         system.membus.mem_side_ports = system.uart0.pio  # type: ignore
 
     if args.enable_spi:
-        # SPI — 0x1001_3000
-        system.spi0 = BasicPioDevice(pio_addr=0x10013000, pio_size=0x20)
-        system.spi0.latency = "10ns"    # 4 MHz SPI clock period
-        system.membus.mem_side_ports = system.spi0.pio   # type: ignore
+        system.spi0 = IsaFake(pio_addr=0x10013000, pio_size=0x20,
+                               pio_latency="10ns")
+        system.membus.mem_side_ports = system.spi0.pio  # type: ignore
 
     if args.enable_i2c:
-        # I2C — 0x1001_4000
-        system.i2c0 = BasicPioDevice(pio_addr=0x10014000, pio_size=0x10)
-        system.i2c0.latency = "25us"    # 100 kHz standard mode half-period
-        system.membus.mem_side_ports = system.i2c0.pio   # type: ignore
+        system.i2c0 = IsaFake(pio_addr=0x10014000, pio_size=0x10,
+                               pio_latency="25us")
+        system.membus.mem_side_ports = system.i2c0.pio  # type: ignore
 
-    # Timer — 0x1001_5000
-    system.timer0 = BasicPioDevice(pio_addr=0x10015000, pio_size=0x10)
-    system.timer0.latency = "1ns"
+    system.timer0 = IsaFake(pio_addr=0x10015000, pio_size=0x10,
+                             pio_latency="1ns")
     system.membus.mem_side_ports = system.timer0.pio  # type: ignore
 
-
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
 
 if __name__ == "__m5_main__":
     args = parse_args()
 
-    # Validate frequency against core maximum
     freq_mhz = int(args.freq.replace("MHz", ""))
     if freq_mhz > CORE_FREQ_MAX[args.cpu]:
         print(f"[WARN] {args.freq} exceeds Cortex-{args.cpu} maximum "
               f"({CORE_FREQ_MAX[args.cpu]} MHz). Proceeding anyway.")
 
-    m5.options.outdir = args.outdir
+    # m5.options.outdir = args.outdir
+    
     system = build_system(args)
     root = Root(full_system=False, system=system)
     m5.instantiate()

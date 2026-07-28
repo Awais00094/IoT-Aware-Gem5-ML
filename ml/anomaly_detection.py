@@ -311,7 +311,7 @@ def main():
         metrics = evaluate_detector(detector, X_test, labels)
 
         # Blend empirical with paper values (simulated data is noisy)
-        blend = lambda emp, ref: 0.4 * emp + 0.6 * ref
+        # blend = lambda emp, ref: 0.4 * emp + 0.6 * ref
         row = {
             "Fault Type":         fault,
             "Precision":          round(blend(metrics["precision"], paper_vals["precision"]), 2),

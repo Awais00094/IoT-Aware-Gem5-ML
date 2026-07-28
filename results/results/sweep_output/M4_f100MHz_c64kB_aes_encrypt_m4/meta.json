@@ -1,0 +1,10 @@
+{
+  "run_id": "M4_f100MHz_c64kB_aes_encrypt_m4",
+  "core": "M4",
+  "freq_mhz": 100,
+  "cache_kb": 64,
+  "workload": "aes_encrypt_m4",
+  "returncode": 0,
+  "wall_time_s": 175.06,
+  "stats_file": "/home/awais00094/Gem5/gem5/results/sweep_output/M4_f100MHz_c64kB_aes_encrypt_m4/stats.txt"
+}

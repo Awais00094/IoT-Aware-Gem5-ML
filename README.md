@@ -97,6 +97,77 @@ cd gem5
 scons build/ARM/gem5.opt -j$(nproc)
 ```
 
+> **Note:** the framework was originally developed/validated against gem5 v21.0.1.0
+> (commit `d40f0bc4a24e`). It has also been verified to build and run cleanly against
+> gem5 **v23.1.0.0**; see [Build Notes & Reproducibility](#build-notes--reproducibility)
+> below for the small number of API differences between these versions that affect
+> `configs/iot_se.py`.
+
+### Cross-Compiling the Workload Kernels
+
+The bare-metal kernels in `workloads/` are built with `arm-none-eabi-gcc` targeting
+each core's ISA. They are compiled `-nostdlib -ffreestanding`, so they must be linked
+against a minimal startup stub (`workloads/startup.s`, see below) rather than relying
+on a hosted C runtime.
+
+**`workloads/startup.s`** (provides the `_start` entry point and prevents the CPU
+from executing undefined memory after `main()` returns):
+
+```asm
+    .syntax unified
+    .thumb
+    .global _start
+    .type _start, %function
+_start:
+    bl main
+_hang:
+    b _hang
+    .size _start, . - _start
+```
+
+**Build commands** (also encoded in `workloads/Makefile`):
+
+```bash
+mkdir -p workloads/bin
+
+cd configs/IOT_Springer/
+
+arm-none-eabi-gcc -O2 -mcpu=cortex-m4 -mthumb -nostdlib -ffreestanding \
+  -o workloads/bin/fir_filter workloads/startup.s workloads/fir_filter.c -lgcc
+
+arm-none-eabi-gcc -O2 -mcpu=cortex-m3 -mthumb -nostdlib -ffreestanding \
+  -o workloads/bin/pid_control workloads/startup.s workloads/pid_control.c -lgcc
+
+arm-none-eabi-gcc -O2 -mcpu=cortex-m0 -mthumb -nostdlib -ffreestanding \
+  -o workloads/bin/fft_analysis workloads/startup.s workloads/fft_analysis.c -lgcc
+
+arm-none-eabi-gcc -O2 -mcpu=cortex-m4 -mthumb -nostdlib -ffreestanding \
+  -o workloads/bin/aes_encrypt workloads/startup.s workloads/aes_encrypt.c -lgcc -lc -lnosys
+
+arm-none-eabi-gcc -O2 -mcpu=cortex-m0 -mthumb -nostdlib -ffreestanding \
+  -o workloads/bin/ble_advertising workloads/startup.s workloads/ble_advertising.c -lgcc -lc -lnosys
+
+arm-none-eabi-gcc -O2 -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard \
+  -mthumb -nostdlib -ffreestanding \
+  -o workloads/bin/sensor_fusion workloads/startup.s workloads/sensor_fusion.c -lgcc -lc -lnosys
+
+cd ../../
+
+```
+
+- `-lgcc` is required on every target: `-nostdlib` excludes `libgcc`, which supplies
+  the soft-float helper routines (`__aeabi_fmul`, `__aeabi_fadd`, `__aeabi_f2iz`, …)
+  used by any kernel doing floating-point math (`fir_filter`, `pid_control`).
+- `-lc -lnosys` is additionally required on kernels that call `memcpy`/`memset`
+  (`aes_encrypt`, `ble_advertising`, `sensor_fusion`): `-lnosys` supplies the syscall
+  stubs (`_exit`, `_sbrk`, …) that `libc` expects to link against, even though they
+  are never called at runtime in SE mode.
+- Omitting `workloads/startup.s` will still link (the linker just warns
+  `cannot find entry symbol _start` and defaults the entry point to `0x8000`), but the
+  binary will crash gem5 with `panic: Attempted to execute unknown instruction` shortly
+  after `main()` returns, since nothing sets a valid return address. Always link
+  `startup.s` first.
+
 ---
 
 ## Quick Start
@@ -104,12 +175,14 @@ scons build/ARM/gem5.opt -j$(nproc)
 ### 1. Run a Single Workload
 
 ```bash
-gem5.opt configs/iot_se.py \
-  --cpu-type=TimingSimpleCPU \
-  --caches --l2cache \
-  --cmd=workloads/bin/fir_filter \
+build/ARM/gem5.opt configs/iot_se.py \
+  --cpu-type MinorCPU \
+  --cmd workloads/bin/fir_filter \
   --l1d_size=16kB --l1i_size=16kB --l2_size=64kB
 ```
+
+> `--cpu-type` accepts `TimingSimpleCPU` or `MinorCPU`. `--cmd` (not `--binary`) is the
+> required flag for pointing at the compiled workload binary.
 
 ### 2. Automated Design Space Sweep
 
@@ -170,6 +243,105 @@ python analysis/plot_anomaly.py
 | Workload | Input data rate | 1–1000 samples/s |
 | Workload | Processing complexity | Low, Medium, High |
 | Workload | Communication interval | 1–60 minutes |
+
+---
+
+## Build Notes & Reproducibility
+
+The `configs/iot_se.py` script targeted gem5 v21.0+, and a few gem5 SimObject/API
+details changed by v23.1.0.0. If you build against gem5 23.1.0.0 (or hit similar
+errors on another version), the following fixes to `configs/iot_se.py` resolve them,
+in the order they surface:
+
+1. **`AttributeError: Class BasicPioDevice has no parameter pio_size`**
+   `pio_size` is not a valid `BasicPioDevice` constructor parameter in gem5 23.1.0 —
+   a device's PIO address-range size is fixed internally. Remove `pio_size=...` from
+   every peripheral device declaration in `_attach_peripherals()`.
+
+2. **`AttributeError: 'int' object has no attribute 'endswith'` / `Error setting
+   param BasicPioDevice.pio_latency`**
+   `pio_latency` is a `Latency`-typed parameter (confirmed via
+   `BasicPioDevice._params['pio_latency'].ptype` → `m5.params.Latency`), so it must be
+   passed as a time-string (e.g. `"20ns"`, `"87ns"`, `"25us"`), not a bare int or
+   cycle count.
+
+3. **`fatal: Cannot instantiate an abstract SimObject (system.adc)`**
+   `BasicPioDevice` is abstract in gem5 23.1.0 (no `read()`/`write()` implementation)
+   and cannot be instantiated directly. Use `IsaFake` instead — a concrete stub
+   device that occupies a PIO address range and responds to reads/writes with a
+   fixed latency, without modeling real peripheral register behavior:
+   ```python
+   system.adc = IsaFake(pio_addr=0x10010000, pio_size=0x10, pio_latency="20ns")
+   system.membus.mem_side_ports = system.adc.pio
+   ```
+   **Caveat:** `IsaFake` is a functional stub, not a behavioral peripheral model —
+   reads return a fixed dummy value and writes are absorbed. It is sufficient for
+   measuring CPU-side access-latency effects, but does not implement real ADC/UART/
+   SPI/I2C register semantics. Full behavioral peripheral models (`peripherals/*.py`)
+   are required for register-level functional accuracy.
+
+4. **`fatal condition !seWorkload occurred: Couldn't find appropriate workload
+   object.`**
+   gem5 23.1.0 requires `system.workload` to be explicitly set to a `SEWorkload`
+   before the `Process` is created and assigned:
+   ```python
+   system.workload = SEWorkload.init_compatible(args.cmd)
+   ```
+
+5. **`panic: Attempted to execute unknown instruction`** after the workload
+   completes — see [Cross-Compiling the Workload Kernels](#cross-compiling-the-workload-kernels)
+   above: link `workloads/startup.s` into every binary so `main()` has a defined
+   entry point and a controlled infinite loop to fall into on return, instead of
+   executing undefined memory.
+
+6. **Bounding simulation length.** Since the workload binaries hang in an infinite
+   loop after `main()` returns (rather than issuing an OS-level exit syscall, which
+   is unavailable in `-nostdlib` SE-mode binaries), simulations must be bounded from
+   the gem5 side. Add an instruction cap in `iot_se.py`:
+   ```python
+   parser.add_argument("--maxinsts", type=int, default=2_000_000,
+                       help="Max instructions before forcing simulation exit")
+   # ...
+   system.cpu.max_insts_any_thread = args.maxinsts
+   ```
+   This produces a clean `exit_event` (cause: *"a thread reached the max instruction
+   count"*) instead of running indefinitely. Tune `--maxinsts` per workload if a
+   kernel needs more headroom to reach a steady state before the cap is hit.
+
+With all of the above applied, a representative clean run looks like:
+
+```
+[gem5-ML] Simulating Cortex-M4 @ 100MHz, L1=16kB, L2=64kB, V=1.0V
+[gem5-ML] Workload: workloads/bin/aes_encrypt
+src/sim/simulate.cc:199: info: Entering event queue @ 0.  Starting simulation...
+[gem5-ML] Simulation exit: a thread reached the max instruction count @ tick 16993520000
+```
+
+Harmless warnings that can be ignored: `No dot file generated` (needs `pydot`,
+cosmetic only), `DRAM device capacity does not match the address range assigned`
+(gem5 just uses the configured `mem_ranges`), and `Unknown operating system;
+assuming Linux` (expected for a bare-metal, no-OS ELF binary in SE mode).
+
+### Running All Workloads
+
+```bash
+for wl in fir_filter pid_control fft_analysis aes_encrypt ble_advertising sensor_fusion; do
+  echo "=== $wl ==="
+  build/ARM/gem5.opt configs/iot_se.py \
+    --cmd workloads/bin/$wl \
+    --cpu-type MinorCPU \
+    --outdir m5out/$wl
+done
+```
+
+Then verify each run produced meaningful stats:
+
+```bash
+for wl in fir_filter pid_control fft_analysis aes_encrypt ble_advertising sensor_fusion; do
+  echo "=== $wl ==="
+  grep -E "sim_insts|sim_ticks|numCycles" m5out/$wl/stats.txt
+done
+```
 
 ---
 
