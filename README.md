@@ -373,6 +373,9 @@ done
 ``` -->
 
 ---
+# Testing on Zybo Zynq 7000 
+  step 1 boot the board:
+  sudo minicom -b 115200 -D /dev/ttyUSB1 -o
 
 ## Funding
 
