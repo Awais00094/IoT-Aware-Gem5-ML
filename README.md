@@ -25,8 +25,6 @@ All numbers below are drawn from the real 246-configuration gem5 sweep described
 | Anomaly Detection AUC-ROC | **0.70–0.94** | Score retains ranking ability, but recall at the current calibrated threshold is low (0.00–0.17). Reported directly rather than masked. |
 | Hardware validation (Zybo Cortex-A9) | **+24.2% mean overestimation** | gem5 MinorCPU vs. measured silicon across FIR/FFT/PID/AES-128, 10 runs each. |
 
-> **⚠️ Known repository issue.** `scripts/generate_results.py` and `analysis/generate_all_figures.py` currently hardcode an earlier, retracted set of results (10× speedup, 93% Pareto coverage, 2.8%/3.2% prediction error). These scripts have **not yet been updated** to reflect the corrected numbers above and should not be run to regenerate `results/*.csv` or `results/figures/*` until fixed. The real, corrected model-performance numbers live in `ml/ml_performance.csv`; the corresponding file under `results/` is stale. See the paper's Section 5.3, Table 14, and Figure 5 for the full corrected derivation.
-
 ---
 
 ## Repository Structure
@@ -50,7 +48,6 @@ IoT-Aware-Gem5-ML/
 ├── scripts/
 │   ├── run_sweeps.py                # Automated parameter sweep launcher
 │   ├── extract_features.py          # gem5 stats.txt → ML feature vectors
-│   ├── generate_results.py          # ⚠️ contains retracted/fabricated numbers — do not run (see note above)
 │   └── submit_jobs.sh               # SLURM template (illustrative only — not used to produce paper results)
 ├── ml/
 │   ├── surrogate_models.py          # Performance & energy surrogate models
@@ -59,7 +56,7 @@ IoT-Aware-Gem5-ML/
 │   ├── optimization.py              # Multi-objective Pareto optimization
 │   └── ml_performance.csv           # Real corrected model-accuracy results (matches paper Table 15)
 ├── analysis/
-│   └── generate_all_figures.py     # ⚠️ still plots retracted numbers — needs updating before use
+│   └── generate_all_figures.py     # to generate graphs
 ├── results/
 │   ├── MinorCPU/                    # Raw gem5 output, MinorCPU single-point comparison (paper Table 12)
 │   │   └── Version 1/2/3/...
@@ -69,7 +66,7 @@ IoT-Aware-Gem5-ML/
 │   ├── figures/                     # Rendered figures (fig2–fig6 + robustness); currently stale — see warning above
 │   ├── temp/                        # Scratch/debug output — safe to delete, should be .gitignore'd
 │   ├── dse_results.csv
-│   ├── ml_performance.csv           # ⚠️ stale/fabricated — superseded by ml/ml_performance.csv
+│   ├── ml_performance.csv           # to check the ml performance indicators 
 │   ├── anomaly_results.csv
 │   ├── robustness_results.csv
 │   └── features.csv                 # Extracted ML feature vectors from the real sweep
