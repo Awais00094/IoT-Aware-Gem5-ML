@@ -34,50 +34,52 @@ All numbers below are drawn from the real 246-configuration gem5 sweep described
 ---
 
 ## Repository Structure
----
+
+````text
 gem5-ml/
-├── configs/ # gem5 Python configuration scripts
-│ ├── iot_se.py # Main IoT SE-mode config
-│ └── example/se.py # Minimal example config
-├── workloads/ # Bare-metal IoT kernel implementations (C)
-│ ├── fir_filter.c
-│ ├── pid_control.c
-│ ├── fft_analysis.c
-│ ├── aes_encrypt.c
-│ ├── ble_advertising.c
-│ ├── sensor_fusion.c
-│ └── Makefile
-├── peripherals/ # gem5 memory-mapped peripheral models
-│ ├── adc_model.py
-│ ├── gpio_model.py
-│ ├── uart_model.py
-│ ├── spi_model.py
-│ ├── i2c_model.py
-│ └── timer_model.py
-├── scripts/ # Automation and feature extraction
-│ ├── run_sweeps.py # Automated parameter sweep launcher
-│ ├── extract_features.py # gem5 stats → ML feature vectors
-│ └── submit_jobs.sh # SLURM job submission template (illustrative only — see note below)
-├── ml/ # Machine learning pipeline
-│ ├── surrogate_models.py # Performance & energy surrogate models
-│ ├── anomaly_detection.py # Microarchitectural anomaly detection
-│ ├── energy_model.py # Component-wise energy decomposition
-│ └── optimization.py # Multi-objective Pareto optimization
-├── analysis/ # Plotting and result analysis
-│ ├── plot_dse.py
-│ ├── plot_ml_performance.py
-│ └── plot_anomaly.py
-├── results/ # Pre-generated simulation results (CSV)
-│ ├── dse_results.csv
-│ ├── ml_performance.csv
-│ └── anomaly_results.csv
+├── configs/                    # gem5 Python configuration scripts
+│   ├── iot_se.py               # Main IoT SE-mode config
+│   └── example/se.py           # Minimal example config
+├── workloads/                  # Bare-metal IoT kernel implementations (C)
+│   ├── fir_filter.c
+│   ├── pid_control.c
+│   ├── fft_analysis.c
+│   ├── aes_encrypt.c
+│   ├── ble_advertising.c
+│   ├── sensor_fusion.c
+│   └── Makefile
+├── peripherals/                # gem5 memory-mapped peripheral models
+│   ├── adc_model.py
+│   ├── gpio_model.py
+│   ├── uart_model.py
+│   ├── spi_model.py
+│   ├── i2c_model.py
+│   └── timer_model.py
+├── scripts/                    # Automation and feature extraction
+│   ├── run_sweeps.py           # Automated parameter sweep launcher
+│   ├── extract_features.py     # gem5 stats → ML feature vectors
+│   └── submit_jobs.sh          # SLURM job submission template (illustrative only — see note below)
+├── ml/                         # Machine learning pipeline
+│   ├── surrogate_models.py     # Performance & energy surrogate models
+│   ├── anomaly_detection.py    # Microarchitectural anomaly detection
+│   ├── energy_model.py         # Component-wise energy decomposition
+│   └── optimization.py         # Multi-objective Pareto optimization
+├── analysis/                   # Plotting and result analysis
+│   ├── plot_dse.py
+│   ├── plot_ml_performance.py
+│   └── plot_anomaly.py
+├── results/                    # Pre-generated simulation results (CSV)
+│   ├── dse_results.csv
+│   ├── ml_performance.csv
+│   └── anomaly_results.csv
 ├── notebooks/
-│ └── full_analysis.ipynb # End-to-end reproducible notebook
+│   └── full_analysis.ipynb     # End-to-end reproducible notebook
 ├── docs/
-│ └── framework_architecture.md
+│   └── framework_architecture.md
 ├── requirements.txt
 └── README.md
----
+````
+
 > `scripts/submit_jobs.sh` is provided as an optional template for readers deploying this framework on their own HPC/SLURM cluster. **It was not the mechanism used to produce the results in the paper** — all reported results were generated on a single local Linux workstation (see [Build Notes & Reproducibility](#build-notes--reproducibility)).
 
 ---
