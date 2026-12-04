@@ -1,4 +1,6 @@
-# Gem5-ML: A gem5-Based Framework for Analyzing IoT Microcontrollers with Peripherals and Firmware
+# Gem5-ML: Machine Learning Guided Design Space Exploration and Anomaly Detection for IoT Microcontrollers Using gem5 Simulation
+
+Companion repository for the article *Machine Learning Guided Design Space Exploration and Anomaly Detection for IoT Microcontrollers Using gem5 Simulation* (submitted to *Discover Internet of Things*, Springer Nature).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/)
@@ -10,7 +12,9 @@
 
 **Gem5-ML** is a machine learning-enhanced simulation framework for IoT-class ARM Cortex-M microcontrollers. It extends gem5 with IoT-specific peripheral models, representative firmware workload kernels, ML-based surrogate models for design-space exploration (DSE), and microarchitectural anomaly detection.
 
-Cycle fidelity in this framework is **model-dependent**: MinorCPU (in-order pipeline, used for the full 246-configuration sweep) is cycle-accurate for the M0/M3 pipeline depth only; TimingSimpleCPU (used for the single-point comparison in the paper's Table 12) is cycle-approximate. Neither is a validated replica of a specific Cortex-M silicon implementation.
+All results are **cycle-approximate**. MinorCPU (in-order pipeline) is used for the full 246-configuration sweep; TimingSimpleCPU is used only for the single-point comparison in the paper's Table 12. Neither is a validated replica of a specific Cortex-M silicon implementation.
+
+> **Note on core types.** The four Cortex-M labels (M0/M3/M4/M7) currently share **one identical MinorCPU configuration** (same fetch/decode/issue widths, functional-unit latencies and branch predictor; MinorCPU is not restricted to single issue). A core type selects the ISA target of the executed binary, the permitted clock range and the per-core voltage/leakage parameters of the energy model, not a distinct pipeline. As a result, the simulated CPI of a given binary is the same on every core label (within 0.004%). Per-core MinorCPU parameterisations are future work.
 
 ### Key Results
 
@@ -20,10 +24,11 @@ All numbers below are drawn from the real 246-configuration gem5 sweep described
 |--------|-------|-------|
 | DSE Speedup (vs. exhaustive) | **2.46×** | At a matched sampling budget of 100 of 246 configurations ($N_{sub}=100$). Speedup is a function of budget alone (identical for random and ML-guided sampling). |
 | Pareto Front Coverage | **95.0% (ML-enhanced)** vs. **80.0% (random)** | At the same $N_{sub}=100$ budget, mean over 10 seeds. ML-guided sampling outperforms random sampling by 8–20 percentage points at *every* budget tested. |
-| CPI (Performance) Prediction Error | **≤ 0.04% MAE** | Tree-based models and Ensemble, single deterministic 80/20 split (197/49 samples). |
-| Energy Prediction Error | **~2–3% MAE** | Best-performing tree-based/ensemble models. |
+| CPI surrogate, design-only inputs | **R² = 1.000** (tree models) | Repeated stratified 5-fold CV (5×5 folds, stratified by core type). Inputs: core type, frequency, L1 size, workload, binary ISA target; **no simulator outputs** (no CPI, power or counters). Exact because CPI depends only on the workload binary in this sweep. |
+| CPI surrogate, unseen workload | **21–24% mean MAE** (up to 44%) | Leave-one-workload-out. The surrogate interpolates within the sampled workloads; it does not predict new ones. |
+| Energy surrogate (80/20 split) | DT 0.25%, GB 1.23%, RF 12.6%, Ensemble 31.0% MAE | Inputs include simulated CPI and counters, so this emulates the analytical energy model (Eq. 3–4) rather than predicting energy before simulation. |
 | Anomaly Detection AUC-ROC | **0.70–0.94** | Score retains ranking ability, but recall at the current calibrated threshold is low (0.00–0.17). Reported directly rather than masked. |
-| Hardware validation (Zybo Cortex-A9) | **+24.2% mean overestimation** | gem5 MinorCPU vs. measured silicon across FIR/FFT/PID/AES-128, 10 runs each. |
+| Cross-platform timing check (Zybo Cortex-A9) | **+24.2% mean overestimation** | FIR/FFT/PID/AES-128, 10 runs each. **Not** a validation of the Cortex-M models (no Cortex-M hardware measurements yet). |
 
 ---
 
@@ -47,14 +52,17 @@ IoT-Aware-Gem5-ML/
 │   └── iot_peripherals.py          # Memory-mapped ADC/GPIO/UART/SPI/I2C/Timer stubs (IsaFake-based)
 ├── scripts/
 │   ├── run_sweeps.py                # Automated parameter sweep launcher
-│   ├── extract_features.py          # gem5 stats.txt → ML feature vectors
+│   ├── extract_features.py          # Legacy extractor (pre-v23 stat names; do not use on the v23 sweep)
+│   ├── extract_features_v23.py      # gem5 v23.1 stats.txt → feature table (camelCase stat names)
 │   └── submit_jobs.sh               # SLURM template (illustrative only — not used to produce paper results)
 ├── ml/
 │   ├── surrogate_models.py          # Performance & energy surrogate models
 │   ├── anomaly_detection.py         # Microarchitectural anomaly detection
 │   ├── energy_model.py              # Component-wise energy decomposition
 │   ├── optimization.py              # Multi-objective Pareto optimization
-│   └── ml_performance.csv           # Real corrected model-accuracy results (matches paper Table 15)
+│   ├── rerun_surrogates.py          # Leakage-free CPI surrogate evaluation (paper Table 16)
+│   ├── rerun_cpi_*.csv              # Output of rerun_surrogates.py (design / design_nobuild / counters input sets)
+│   └── ml_performance.csv           # Earlier 80/20 run (CPI rows superseded by Table 16; energy rows as in paper Sec. 5.3.2)
 ├── analysis/
 │   └── generate_all_figures.py     # to generate graphs
 ├── results/
@@ -63,13 +71,14 @@ IoT-Aware-Gem5-ML/
 │   ├── TimingCPU/                   # Raw gem5 output, TimingSimpleCPU single-point comparison (paper Table 12)
 │   │   └── Version 1/2/3/...
 │   ├── results/sweep_output/        # Raw gem5 output for the real 246-configuration ground-truth sweep
-│   ├── figures/                     # Rendered figures (fig2–fig6 + robustness); currently stale — see warning above
+│   ├── figures/                     # Rendered figures (fig2–fig6 + robustness); currently stale — see Step 6 below
 │   ├── temp/                        # Scratch/debug output — safe to delete, should be .gitignore'd
 │   ├── dse_results.csv
 │   ├── ml_performance.csv           # to check the ml performance indicators 
 │   ├── anomaly_results.csv
-│   ├── robustness_results.csv
-│   └── features.csv                 # Extracted ML feature vectors from the real sweep
+│   ├── robustness_results.csv       # Legacy; the robustness analysis was removed from the paper
+│   ├── features_real246.csv         # Feature table of the real 246-configuration sweep (extract_features_v23.py)
+│   └── features.csv                 # Legacy file, not the 246-configuration sweep — do not use
 ├── notebooks/
 │   └── full_analysis.ipynb         # End-to-end reproducible notebook
 ├── docs/
@@ -172,21 +181,23 @@ python scripts/run_sweeps.py \
 
 Raw per-configuration gem5 output (`config.ini`, `config.json`, `stats.txt`) is written under `results/results/sweep_output/`, matching what's already checked into this repo from the original run.
 
-### 3. Extract ML Features
+### 3. Extract ML Features (gem5 v23.1)
 
 ````bash
-python scripts/extract_features.py \
-  --stats-dir results/results/sweep_output/ \
-  --output results/features.csv
+python scripts/extract_features_v23.py \
+  results/results/sweep_output/ \
+  results/features_real246.csv
 ````
 
-### 4. Train Surrogate Models
+The CPI and counter columns are read directly from `stats.txt`. The energy/power columns produced by this script are a re-implementation of the analytical model and are not the values used for the paper's energy results; use the CPI and counter columns only.
+
+### 4. Leakage-Free CPI Surrogate Evaluation (paper Table 16)
 
 ````bash
-python ml/surrogate_models.py \
-  --features results/features.csv \
-  --output ml/ml_performance.csv
+python ml/rerun_surrogates.py --data results/features_real246.csv --target cpi --featureset design
 ````
+
+Reports the 80/20 split, repeated stratified 5-fold cross-validation and leave-one-workload/frequency/L1-size-out results. `--featureset design_nobuild` drops the binary ISA target; `--featureset counters` adds simulated counters for comparison.
 
 ### 5. Run Anomaly Detection
 
@@ -229,7 +240,7 @@ The framework explores **14 design parameters** spanning processor, memory, peri
 
 **Processing complexity is defined operationally:** *Low* = single-kernel execution with no peripheral activity; *Medium* = one kernel plus one active peripheral; *High* = concurrent multi-kernel execution with two or more peripherals and inter-kernel communication.
 
-The **real 246-configuration sweep** checked into `results/results/sweep_output/` varies core type, clock frequency, and cache size only (voltage held fixed per core); it does not exhaustively sweep all 14 parameters simultaneously. Extending to the full 14-parameter space is future work (paper Section 5.5.1).
+The **real 246-configuration sweep** checked into `results/results/sweep_output/` varies core type, clock frequency, and cache size only (voltage held fixed per core); it does not exhaustively sweep all 14 parameters simultaneously. Extending to the full 14-parameter space is future work (paper Section 6.3).
 
 ---
 
@@ -266,8 +277,8 @@ All peripherals (ADC, GPIO, UART, SPI, I2C, Timer) are implemented in `periphera
 | Cross-compiler | `arm-none-eabi-gcc`, flags as listed above |
 | ML pipeline | Python 3.12.3, scikit-learn 1.8.0, NumPy 2.4.4, pandas 3.0.2 |
 | Random seeds | 42 (sklearn / feature extraction / autoencoder), 77 (fault-injection RNG) |
-| Train/test split | Performance: 80/20, non-stratified (197/49); Anomaly: 70/30 (172/74) |
-| Cross-validation | Not performed in this version (single deterministic split only) |
+| Train/test split | Performance: 80/20 (197/49); Anomaly: 70/30 (172/74) |
+| Cross-validation | CPI: repeated stratified 5-fold (5×5, by core type) plus leave-one-workload/frequency/L1-size-out |
 | Simulation host | Single Linux workstation (**not** an HPC/SLURM cluster); 246 configs, ≈6.05 hrs total compute |
 
 This matches Table 9 of the paper.
@@ -295,7 +306,7 @@ Step 1 — boot the board:
 sudo minicom -b 115200 -D /dev/ttyUSB1 -o
 ````
 
-The paper's Section 5.7 hardware validation (measured +24.2% mean gem5-vs-silicon overestimation, FIPS-197 AES correctness check) was performed on this board. See paper Table 19/20b for the full hardware/software configuration and per-kernel results.
+The paper's Section 5.7 cross-platform timing check (+24.2% mean gem5 overestimation, FIPS-197 AES correctness check) was performed on this board. The Cortex-A9 is an application-class ARMv7-A core, so these measurements do **not** validate the Cortex-M models; Cortex-M hardware validation is a planned extension (paper Section 6.3). See paper Tables 19 and 20b for the full configuration and per-kernel results.
 
 ---
 
